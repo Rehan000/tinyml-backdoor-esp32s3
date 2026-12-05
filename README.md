@@ -52,6 +52,7 @@ code/                       host-side Python (training, attacks, defense, evalua
   capture_ppk2.py           drive a Nordic PPK2 over USB and log the current trace
   eval_baselines.py         CCM vs the lightweight MCU-feasible detectors, with their cost
   adaptive_attack.py        train-time (monitored / unmonitored layer) and test-time PGD attackers
+  multilayer_monitor.py     a second monitored layer against the adaptive attackers (host simulation)
   image_experiments.py      the bit-width study on a second domain (low-res MNIST)
   poisoned_calib.py         detection under a partially poisoned calibration set
   calib_draw.py             how the calibration draw changes detection

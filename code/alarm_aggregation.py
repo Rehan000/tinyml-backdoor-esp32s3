@@ -38,7 +38,7 @@ from tinybd.defense import _robust_stats, _score_classcond
 from tinybd.model import VibCNN, WDCNN
 
 MODELS = {"vibcnn": VibCNN, "wdcnn": WDCNN}
-LAT_US = {"vibcnn": 3677.2, "wdcnn": 2054.4}   # measured single-core INT8 latency, ESP32-S3 @240 MHz
+LAT_US = {"vibcnn": 3669.8, "wdcnn": 1969.2}   # measured single-core INT8 latency of the re-flashed images, ESP32-S3 @240 MHz (results/deploy_r3*)
 FS = {"cwru": 12000.0, "mfpt": 48828.0}         # sampling rate after make_mfpt.py decimation
 
 

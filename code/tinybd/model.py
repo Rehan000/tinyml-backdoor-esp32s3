@@ -45,12 +45,14 @@ class VibCNN(nn.Module):
         aq = (lambda h, key: Q.fq(h, act_scales[key], bits)) if quant else (lambda h, key: h)
         h = aq(x, "in")
         h = F.relu(F.conv1d(h, W["c1w"], W["c1b"], stride=2, padding=4)); h = aq(h, "c1")
-        h = F.relu(F.conv1d(h, W["c2w"], W["c2b"], stride=2, padding=4)); c2 = h; h = aq(h, "c2")
+        h = F.relu(F.conv1d(h, W["c2w"], W["c2b"], stride=2, padding=4)); c2 = h; h = aq(h, "c2"); c2q = h
         h = F.relu(F.conv1d(h, W["c3w"], W["c3b"], stride=4, padding=4)); h = aq(h, "c3")
         gap = h.mean(dim=2)
         gap_in = aq(gap, "gap") if quant else gap
         logits = gap_in @ W["fcw"].t() + W["fcb"]
-        return logits, {"c2": c2.mean(dim=2), "gap": gap_in}, gap
+        # "c2q": the pooled c2 activation AFTER activation quantization, i.e. what a second on-device
+        # monitor would read (multilayer_monitor.py); identical to "c2" on the FP32 path.
+        return logits, {"c2": c2.mean(dim=2), "c2q": c2q.mean(dim=2), "gap": gap_in}, gap
 
     def forward(self, x):
         """Plain FP32 path (for training and ONNX export)."""

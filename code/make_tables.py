@@ -81,6 +81,7 @@ full calibration bank, $\approx$64$\times$ more memory (32{,}768 vs.\ 512 floats
 appears only under a contaminated calibration set (Table~\ref{tab:poison}).}
 \label{tab:baselines}
 \small\setlength{\tabcolsep}{5pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lccccrr}
 \toprule
  & \multicolumn{2}{c}{CWRU} & \multicolumn{2}{c}{MFPT} & & \\
@@ -90,7 +91,7 @@ Detector & AUROC & TPR@1\% & AUROC & TPR@1\% & Params & Flops \\
 \midrule
 """ + "\n".join(rows) + r"""
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}"""
     _w("tab_baselines.tex", body)
 
@@ -150,9 +151,10 @@ def tab_adaptive():
               for r in pg]
     body = r"""\begin{table}[tbp]\centering
 \caption{Adaptive white-box attacker vs.\ the monitor (VibCNN/CWRU, 3 seeds). (a) A joint objective
-that also minimizes the CCM score only reaches AUROC$\approx$0.5 by collapsing clean accuracy. (b) An
-attacker shaping an \emph{unmonitored} layer evades the monitored-layer CCM at a moderate accuracy
-cost, partly caught by the global statistic. (c) Bounded test-time PGD cannot move the monitor.}
+that also minimizes the CCM score drives its AUROC below chance ($0.37$--$0.44$) only by collapsing clean
+accuracy. (b) An attacker shaping an \emph{unmonitored} layer degrades, but does not defeat, the
+monitored-layer CCM ($0.97\to0.64$--$0.71$) at a moderate accuracy
+cost. (c) Bounded test-time PGD cannot move the monitor.}
 \label{tab:adaptive}
 \begin{tabular}{ccccc}
 \toprule
@@ -188,6 +190,7 @@ $k$NN, both of which collapse. It does not, however, beat the plain class centro
 per-channel scale term for the poison to inflate.}
 \label{tab:poison}
 \small\setlength{\tabcolsep}{5pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lcccccccc}
 \toprule
  & \multicolumn{4}{c}{CWRU} & \multicolumn{4}{c}{MFPT} \\
@@ -196,7 +199,7 @@ Calib.\ poison & CCM & Centroid & Maha. & $k$NN & CCM & Centroid & Maha. & $k$NN
 \midrule
 """ + "\n".join(rows) + r"""
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}"""
     _w("tab_poison.tex", body)
 
@@ -293,17 +296,18 @@ def tab_hyperparams():
         ("Adaptive $\\lambda$ / PGD $\\epsilon$", "$\\{0,1,3,10,30\\}$ / $\\{0.05,0.1,0.2\\}$, 40 steps"),
         ("Calibration-poison fractions", "$\\{0,0.5,1,2,5,10,20\\}\\%$"),
     ]
-    body = r"""\begin{table}[tbp]\centering
+    body = r"""\begin{table}[H]\centering
 \caption{Experimental hyperparameters (defaults in the released code).}
 \label{tab:hyperparams}
 \small\setlength{\tabcolsep}{5pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{ll}
 \toprule
 Parameter & Value \\
 \midrule
 """ + "\n".join(f"{k} & {v} \\\\" for k, v in rows) + r"""
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}"""
     _w("tab_hyperparams.tex", body)
 
@@ -332,7 +336,7 @@ def tab_gendetect():
     body = r"""\begin{table}[tbp]\centering
 \caption{Detection of the deployable INT8 backdoors across settings (mean over 5 seeds): the
 class-conditional monitor (CCM) against the global ablation, by area under the ROC curve and by
-detection rate at a $1\%$ false-alarm budget. The calibration set is the corrected, class-representative
+detection rate at a $1\%$ false-alarm budget. The calibration set is the class-representative
 draw of Section~\ref{sec:calibdraw}.}
 \label{tab:gendetect}
 \small\setlength{\tabcolsep}{4.5pt}
@@ -352,6 +356,10 @@ Model & Data & CCM & global & CCM & global & CCM & global & CCM & global \\
 
 
 # ------------------------------------------------- Table: benign alarm rate at a fixed budget
+# single-core INT8 latency of the re-flashed images, measured on the board (results/deploy_r3*/device_log.txt)
+LAT_US_R3 = {"vibcnn": 3669.8, "wdcnn": 1969.2}
+
+
 def tab_far():
     rows = []
     for model, ds in [("vibcnn", "cwru"), ("wdcnn", "cwru"), ("vibcnn", "mfpt"), ("wdcnn", "mfpt")]:
@@ -361,13 +369,13 @@ def tab_far():
         t = json.load(open(f))["table"]
         c, g = t["ccm@0.01"], t["global@0.01"]
         label = {"vibcnn": "VibCNN", "wdcnn": "WDCNN"}[model]
-        rows.append(f"{label} & {ds.upper()} & {c['far']*100:.1f}\\% & {c['alarms_per_hour']:,.0f} & "
+        rows.append(f"{label} & {ds.upper()} & {c['far']*100:.1f}\\% & {c['far'] * 3600e6 / LAT_US_R3[model]:,.0f} & "
                     f"{c['tpr']:.2f} & {g['far']*100:.1f}\\% & {g['tpr']:.2f} \\\\")
     body = r"""\begin{table}[tbp]\centering
 \caption{Benign alarm behaviour of the deployed monitor (static@INT8, mean over 3 seeds). The alarm
 threshold is fixed on the clean calibration set at a $1\%$ false-alarm budget; the realized rate is
 then measured on the held-out clean test split, and converted to alarms per hour of continuous
-inference at the measured $3.677$\,ms (VibCNN) and $2.054$\,ms (WDCNN) per inference.}
+inference at the measured $3.670$\,ms (VibCNN) and $1.969$\,ms (WDCNN) per inference (Table~\ref{tab:ondevice}).}
 \label{tab:far}
 \small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{llccccc}
@@ -405,6 +413,7 @@ monitor with pooled statistics for the remaining classes and, more consequential
 statistic. Under the class-representative draw the ablation loses that advantage and the gap widens.}
 \label{tab:calibdraw}
 \small\setlength{\tabcolsep}{4.5pt}
+\resizebox{\linewidth}{!}{%
 \begin{tabular}{lllcccccccc}
 \toprule
  & & & \multicolumn{4}{c}{class-ordered draw} & \multicolumn{4}{c}{representative draw} \\
@@ -415,7 +424,7 @@ Model & Data & Attack & CCM & glob. & CCM & glob. & CCM & glob. & CCM & glob. \\
 \midrule
 """ + "\n".join(rows) + r"""
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}"""
     _w("tab_calibdraw.tex", body)
 
@@ -516,8 +525,48 @@ Data & Model & rule & events & per hour & time esc. & delay (ms) & P($\le$20) \\
     _w("tab_aggregation.tex", body)
 
 
+# ------------------------------------------------- Table: two-layer monitor vs adaptive attackers
+def tab_multilayer():
+    f = os.path.join(RES, "multilayer", "multilayer_cwru_vibcnn.json")
+    if not os.path.exists(f):
+        print("skip tab_multilayer (run multilayer_monitor.py)"); return
+    res = json.load(open(f))["results"]
+    names = {"c2": r"evades \texttt{c2} only", "gap": r"evades \texttt{gap} only",
+             "c2+gap": r"evades both layers"}
+    lines = []
+    for i, att in enumerate(("c2", "gap", "c2+gap")):
+        if att not in res:
+            continue
+        if i:
+            lines.append(r"\midrule")
+        lines.append(r"\multicolumn{8}{l}{\emph{Attacker " + names[att] + r"}}\\")
+        for r in res[att]:
+            lines.append(f"{r['lam']:g} & {r['clean']:.2f} & {r['asr']:.2f} & {r['auroc_gap']:.2f} & "
+                         f"{r['auroc_c2']:.2f} & {r['auroc_mean']:.2f} & {r['tpr1_gap']:.2f} & "
+                         f"{r['tpr1_mean']:.2f} \\\\")
+    body = r"""\begin{table}[tbp]\centering
+\caption{A two-layer monitor against train-time adaptive attackers (VibCNN/CWRU, INT8, host
+simulation, mean over 3 seeds). \texttt{gap}: the deployed single-layer CCM on the pooled penultimate
+features. \texttt{c2}: a second CCM on the pooled, quantized activations of the second convolution.
+Both: the mean of the two scores. $\lambda$ is the attacker's evasion weight; $\lambda{=}0$ is the
+non-adaptive static backdoor. TPR@1\% is the detection rate at a $1\%$ false-alarm budget.}
+\label{tab:multilayer}
+\small\setlength{\tabcolsep}{5pt}
+\begin{tabular}{cccccccc}
+\toprule
+ & & & \multicolumn{3}{c}{AUROC} & \multicolumn{2}{c}{TPR@1\%} \\
+\cmidrule(lr){4-6}\cmidrule(lr){7-8}
+$\lambda$ & clean & ASR & \texttt{gap} & \texttt{c2} & both & \texttt{gap} & both \\
+\midrule
+""" + "\n".join(lines) + r"""
+\bottomrule
+\end{tabular}
+\end{table}"""
+    _w("tab_multilayer.tex", body)
+
+
 if __name__ == "__main__":
-    tab_aggregation()
+    tab_aggregation(); tab_multilayer()
     tab_baselines(); tab_crossdomain(); tab_adaptive(); tab_poison(); tab_stats(); tab_triggers()
     tab_hyperparams(); tab_gendetect(); tab_far(); tab_calibdraw(); tab_recsplit()
     print("done -> paper/tables/")
